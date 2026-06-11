@@ -1,156 +1,162 @@
 # ♞ Chess Engine — Play & Learn
 
-A modern, full-stack chess web application built with **React + Vite**. Play against an AI opponent powered by the **Minimax algorithm with Alpha-Beta pruning**, or browse and practice six classical chess openings with an interactive step-by-step board.
+A full-stack chess web application built entirely in **Python** and hosted on **Streamlit**.
+Play against an AI opponent powered by the **Minimax algorithm with Alpha-Beta pruning**,
+or study six classical chess openings with an interactive step-by-step practice board.
 
-> Designed as a polished portfolio project — clean code, dark UI, fully responsive.
-
----
-
-## Live Preview
-
-```
-npm install
-npm run dev
-```
-
-Open `http://localhost:5173` in your browser.
+> ⚠️ This is a **Python project**. Do NOT run `npm install`. See setup below.
 
 ---
 
 ## Table of Contents
 
-1. [Quick Start](#1-quick-start)
-2. [Project Structure](#2-project-structure)
-3. [Component Breakdown](#3-component-breakdown)
-4. [AI Engine Deep-Dive](#4-ai-engine-deep-dive)
-5. [Openings Library](#5-openings-library)
-6. [Routing & Pages](#6-routing--pages)
-7. [Styling System](#7-styling-system)
-8. [Tech Stack](#8-tech-stack)
+1. [Tech Stack](#1-tech-stack)
+2. [How to Run](#2-how-to-run)
+3. [Project Structure](#3-project-structure)
+4. [Component Explanations](#4-component-explanations)
+   - [app.py](#apppy--entry-point)
+   - [engine/evaluation.py](#engineevaluationpy--board-scorer)
+   - [engine/ai.py](#engineaipy--ai-search-engine)
+   - [engine/openings.py](#engineopeningspy--opening-data)
+   - [components/board_utils.py](#componentsboard_utilspy--board-utilities)
+   - [components/styles.py](#componentsstylespy--css-styling)
+   - [pages/play.py](#pagesdplaypy--play-vs-ai-page)
+   - [pages/openings.py](#pagesopeningspy--openings-page)
+   - [pages/about.py](#pagesaboutpy--about-page)
+5. [AI Engine Deep-Dive](#5-ai-engine-deep-dive)
+6. [Openings Library](#6-openings-library)
+7. [How Streamlit State Works](#7-how-streamlit-state-works)
+8. [Styling & Theme](#8-styling--theme)
 9. [Feature Reference](#9-feature-reference)
 10. [Extending the Project](#10-extending-the-project)
 
 ---
 
-## 1. Quick Start
+## 1. Tech Stack
 
-**Prerequisites:** Node.js 18+ and npm 9+
+| Tool | Purpose |
+|---|---|
+| **Python 3.11+** | Core language for all logic and UI |
+| **python-chess** | Chess rules, move validation, FEN, SVG board rendering |
+| **Streamlit** | Web UI framework — builds the interactive app with pure Python |
+| **Custom CSS** | Dark theme injected via `st.markdown(unsafe_allow_html=True)` |
+
+No JavaScript. No Node.js. No npm. No build step.
+
+---
+
+## 2. How to Run
+
+### Prerequisites
+- Python 3.11 or later — download from [python.org](https://python.org)
+- pip (comes bundled with Python)
+
+### Steps
 
 ```bash
-# Clone the repository
+# Step 1 — Clone the repository
 git clone https://github.com/your-username/chess-game-engine.git
 cd chess-game-engine
 
-# Install all dependencies
-npm install
+# Step 2 — (Recommended) Create a virtual environment
+python -m venv .venv
 
-# Start the development server
-npm run dev
+# Activate it:
+.venv\Scripts\activate        # Windows PowerShell
+# source .venv/bin/activate   # macOS / Linux
+
+# Step 3 — Install the two Python dependencies
+pip install -r requirements.txt
+
+# Step 4 — Start the app
+streamlit run app.py
 ```
 
-The app runs at `http://localhost:5173`. No backend required — everything runs in the browser.
+The app opens at **http://localhost:8501** in your browser.
 
-**Build for production:**
+### requirements.txt contains
 
-```bash
-npm run build      # outputs to /dist
-npm run preview    # serve the production build locally
 ```
+streamlit>=1.36.0
+chess>=1.10.0
+```
+
+That's it — two packages, no build tools.
 
 ---
 
-## 2. Project Structure
+## 3. Project Structure
 
 ```
 Chess_Game_Engine/
-├── index.html                  # HTML shell — mounts React into #root
-├── vite.config.js              # Vite bundler config
-├── tailwind.config.js          # Tailwind theme (colors, fonts)
-├── postcss.config.js           # PostCSS pipeline (Tailwind + Autoprefixer)
-├── package.json                # Dependencies and npm scripts
-├── public/
-│   └── chess-icon.svg          # Favicon / PWA icon
-└── src/
-    ├── main.jsx                # React entry point — mounts App with Router
-    ├── App.jsx                 # Route definitions
-    ├── index.css               # Tailwind directives + global styles + component classes
-    │
-    ├── engine/
-    │   ├── ai.js               # Minimax + Alpha-Beta — the brain of the AI
-    │   ├── evaluation.js       # Board scoring: material + piece-square tables
-    │   └── openings.js         # Static data: 6 openings with metadata
-    │
-    ├── components/
-    │   ├── Navbar.jsx          # Top navigation bar with active route highlight
-    │   ├── ChessBoard.jsx      # Interactive board, move handling, AI trigger
-    │   ├── GameControls.jsx    # Difficulty selector, color picker, undo/restart
-    │   ├── MoveHistory.jsx     # Algebraic notation log with auto-scroll
-    │   ├── CapturedPieces.jsx  # Shows captured pieces with material advantage
-    │   └── OpeningCard.jsx     # Card for each opening with expand/practice
-    │
-    └── pages/
-        ├── Play.jsx            # "Play vs AI" page — composes all game components
-        ├── Openings.jsx        # Opening library with practice modal
-        └── About.jsx           # Tech stack, AI explanation, feature list
+│
+├── app.py                     ← Entry point. Run this with Streamlit.
+├── requirements.txt           ← Python dependencies
+│
+├── .streamlit/
+│   └── config.toml            ← Dark colour theme configuration
+│
+├── engine/                    ← Pure Python chess logic (no UI)
+│   ├── __init__.py
+│   ├── evaluation.py          ← Scores a board position (material + piece-square tables)
+│   ├── ai.py                  ← Minimax + Alpha-Beta AI search
+│   └── openings.py            ← Static data for 6 chess openings
+│
+├── components/                ← Shared UI helpers used by all pages
+│   ├── __init__.py
+│   ├── board_utils.py         ← Renders SVG board, piece labels, captured pieces
+│   └── styles.py              ← Custom dark-theme CSS
+│
+└── pages/                     ← One file = one page in the Streamlit app
+    ├── play.py                ← "Play vs AI" — the main game page
+    ├── openings.py            ← Opening library + practice board
+    └── about.py               ← Features, AI explanation, tech stack info
 ```
 
 ---
 
-## 3. Component Breakdown
-
-### `Navbar.jsx`
-The sticky top navigation bar. Uses React Router's `<NavLink>` which automatically applies an `isActive` class when the current route matches. The active link gets an amber color and a small dot indicator underneath. The "AI Ready" badge on the right is a static green pulse for visual polish.
-
-### `ChessBoard.jsx`
-The most complex component — it orchestrates the entire game loop.
-
-**State it manages:**
-
-| State | Purpose |
-|---|---|
-| `chess` | A `chess.js` Chess instance — single source of truth for board state |
-| `fen` | Current FEN string, passed to `<Chessboard>` for rendering |
-| `selectedSquare` | Which square the player clicked (for legal move highlighting) |
-| `legalMoveSquares` | Map of `{ square → CSS style }` for the dot overlays |
-| `lastMove` | `{ from, to }` used to highlight the previous move in amber |
-| `isAIThinking` | Shows the "AI thinking…" overlay and disables player input |
-
-**Game loop flow:**
-1. Player clicks or drags a piece → `onSquareClick` / `onPieceDrop`
-2. `tryMove()` calls `chess.move()` — chess.js validates legality
-3. On success: `syncState()` emits the new `history`, `capturedPieces`, and `status` to the parent `Play.jsx`
-4. A `useEffect` watching `fen` detects it's now the AI's turn and calls `getAIMove()` after a small delay
-5. AI response is applied to the same `chess` instance, then `syncState()` fires again
-
-**Key design decision:** The `chess` instance is created once with `useState(() => new Chess())` and mutated in place (not replaced). This avoids re-creating the object on every render while still triggering re-renders via `setFen(chess.fen())`.
-
-**Undo mechanism:** The component attaches `window.__chessUndo` — a function the parent (`Play.jsx`) can call via `GameControls`. It calls `chess.undo()` twice (once for the AI move, once for the player's) to keep parity.
-
-### `GameControls.jsx`
-A pure UI component — it receives callbacks as props and renders:
-- A 3-button difficulty selector (Easy / Medium / Hard) with per-option color coding
-- A 2-button player color picker that triggers both a board flip and a game restart
-- Undo / New Game action buttons
-- A dynamic game status badge that changes color based on game state
-
-### `MoveHistory.jsx`
-Receives the `moves` string array from `chess.history()`. Pairs moves into `[white, black]` tuples to display in standard two-column notation. A `useEffect` auto-scrolls to the bottom ref on every new move. The most recent pair receives a CSS `move-new` class that plays a brief amber flash animation.
-
-### `CapturedPieces.jsx`
-Derives captured pieces from the move history verbose objects. Counts occurrences of each piece type and renders Unicode chess symbols. Computes material advantage (sum of piece values) and shows a `+N` badge for the leading side.
-
-### `OpeningCard.jsx`
-A self-contained card with two states: collapsed (shows name, move sequence, short description) and expanded (adds main idea, pros/cons grid). The "Practice Opening" button calls the `onPractice` prop which lifts state up to the `Openings` page to open the practice modal.
+## 4. Component Explanations
 
 ---
 
-## 4. AI Engine Deep-Dive
+### `app.py` — Entry Point
 
-### `evaluation.js` — Scoring a Position
+**What it does:**
+This is the file you run (`streamlit run app.py`). It does three things:
 
-The evaluation function assigns a numeric score to any board position from **White's perspective** (positive = White is winning, negative = Black is winning).
+1. Calls `st.set_page_config()` once to set the browser tab title, icon, and layout for the entire app
+2. Registers the three pages using `st.navigation()` with display names and sidebar icons
+3. Renders the sidebar logo/branding that appears on every page
 
-**Material values (centipawns):**
+```python
+play     = st.Page("pages/play.py",     title="Play",     icon="▶️",  default=True)
+openings = st.Page("pages/openings.py", title="Openings", icon="📚")
+about    = st.Page("pages/about.py",    title="About",    icon="ℹ️")
+
+pg = st.navigation([play, openings, about])
+pg.run()
+```
+
+**Why it matters:** `st.set_page_config()` can only be called once per app session.
+Putting it in `app.py` ensures it runs before any page, no matter which page the user
+lands on.
+
+---
+
+### `engine/evaluation.py` — Board Scorer
+
+**What it does:**
+Assigns a single integer score to any chess position. The score is from **White's perspective**:
+positive numbers mean White is winning; negative numbers mean Black is winning; 0 is equal.
+
+**How it scores:**
+
+| Component | What it measures |
+|---|---|
+| **Material** | Each piece is worth a fixed number of points (centipawns) |
+| **Positional** | Bonus/penalty based on which square the piece stands on |
+
+**Piece values:**
 
 | Piece | Value |
 |---|---|
@@ -161,201 +167,501 @@ The evaluation function assigns a numeric score to any board position from **Whi
 | Queen | 900 |
 | King | 20,000 |
 
-**Piece-Square Tables (PST):** Each piece type has a 64-entry table of bonuses/penalties based on which square it occupies. For example:
-- Pawns get bonuses for advancing toward promotion and penalties for staying on rank 2
-- Knights are penalized heavily on rim squares (hence "a knight on the rim is dim")
-- Kings get large penalties for being in the center during the middlegame
+**Piece-Square Tables (PST):**
+Each piece type has a hand-crafted 64-entry table of bonuses. For example:
+- A pawn in the centre (e4/d4) scores more than a pawn on the side files
+- A knight in the middle of the board scores more than a knight on the rim
+- A king in the centre during the middlegame is penalised (unsafe)
 
-For White, the table is read from rank 1 upward. For Black, the index is mirrored vertically.
+**Special cases:**
+- Checkmate → `±99999` (always chosen or avoided above all else)
+- Stalemate / draw → `0`
 
-**Terminal states:**
-- Checkmate: return `±99999` (large enough to always be chosen/avoided)
-- Draw / Stalemate: return `0`
-
-### `ai.js` — Finding the Best Move
-
-```
-getAIMove(fen, difficulty)
-  ├── 'easy'   → getRandomMove()       — picks uniformly at random
-  ├── 'medium' → getBestMove(chess, 2) — Minimax depth 2
-  └── 'hard'   → getBestMove(chess, 4) — Minimax depth 4 with α-β pruning
+**Key function:**
+```python
+evaluate_board(board: chess.Board) -> int
 ```
 
-**Minimax algorithm:**
+---
+
+### `engine/ai.py` — AI Search Engine
+
+**What it does:**
+Finds the best move for the current position by searching ahead and evaluating all possible
+future positions. Returns a `chess.Move` object.
+
+**Three difficulty levels:**
+
+| Level | Strategy | How deep it looks |
+|---|---|---|
+| Easy | Random legal move | 0 (no lookahead) |
+| Medium | Minimax | 2 half-moves ahead |
+| Hard | Minimax + Alpha-Beta pruning + move ordering | 3 half-moves ahead |
+
+**Key function:**
+```python
+get_ai_move(fen: str, difficulty: str) -> chess.Move
+```
+
+Takes a FEN string (not a live board) so the search always works on an isolated copy —
+the player's board in session state is never touched by the AI.
+
+**Internal helpers:**
+
+| Function | What it does |
+|---|---|
+| `_order_moves(board)` | Sorts moves — captures examined before quiet moves |
+| `_minimax(board, depth, α, β, maximizing)` | The recursive search tree |
+| `_best_move(board, depth)` | Tries every top-level move, returns the one with best score |
+
+**Alpha-Beta pruning:**
+When the algorithm finds that a branch can't possibly improve the best score found so far,
+it stops searching that branch entirely. This can cut the search tree roughly in half,
+making depth 3 run in under 2 seconds in pure Python.
+
+**MVV-LVA move ordering (Most Valuable Victim — Least Valuable Attacker):**
+Captures are scored by `victim_value − attacker_value`. A pawn taking a queen scores 800
+and is examined first. A queen taking a pawn scores −800 and is examined last among
+captures. This ordering means the best moves are tried first, so Alpha-Beta prunes more.
+
+---
+
+### `engine/openings.py` — Opening Data
+
+**What it does:**
+A plain Python list of six opening dictionaries. No functions, just data.
+Every other part of the app reads from this list.
+
+**Each opening has:**
+
+| Key | Example | Used for |
+|---|---|---|
+| `name` | `"Ruy Lopez"` | Card title |
+| `eco` | `"C60–C99"` | Display badge |
+| `moves` | `["e2e4","e7e5","g1f3"]` | Practice board (UCI format) |
+| `moves_algebraic` | `["e4","e5","Nf3"]` | Move chip display |
+| `description` | `"One of the oldest..."` | Card body text |
+| `main_idea` | `"Bb5 attacks Nc6..."` | Expanded detail |
+| `level` | `"intermediate"` | Filter tabs |
+| `pros` | `["Solid structure",...]` | Expanded pros list |
+| `cons` | `["Requires deep theory",...]` | Expanded cons list |
+| `color` | `"#f59e0b"` | Card accent colour |
+
+**The six openings:**
+1. Ruy Lopez (Intermediate)
+2. Italian Game (Beginner)
+3. Sicilian Defense (Advanced)
+4. Queen's Gambit (Intermediate)
+5. French Defense (Intermediate)
+6. Caro-Kann Defense (Intermediate)
+
+---
+
+### `components/board_utils.py` — Board Utilities
+
+**What it does:**
+Everything related to rendering and reading the chess board. Four functions:
+
+---
+
+#### `render_board_svg(board, selected_sq, last_move, flip, size) → str`
+
+Wraps python-chess's `chess.svg.board()` to produce a styled SVG string.
+
+What it adds on top of the raw SVG:
+- **Green dots on legal squares** — if `selected_sq` is set (user has picked a piece),
+  all squares that piece can legally move to are highlighted with dots
+- **Last move highlight** — the from/to squares of the previous move are tinted
+- **Red king highlight** — if the current player is in check, the king's square turns red
+- **Board flip** — when the player chooses to play as Black, the board renders with Black
+  at the bottom
+
+---
+
+#### `piece_label(board, sq) → str`
+
+Converts a square number into a human-readable string for the dropdown.
 
 ```
-minimax(position, depth, alpha, beta, isMaximizing):
+sq 12  →  "♙ Pawn (E2)"
+sq 62  →  "♞ Knight (G8)"
+```
+
+---
+
+#### `get_captured_pieces(board) → (list, list)`
+
+Returns `(white_captures, black_captures)` as lists of Unicode symbols (e.g. `['♟', '♝']`).
+
+How it works: replays every move in `board.move_stack` on a temporary fresh board
+to find what piece was on each captured square at the time of the capture.
+Handles en passant correctly by checking `tmp.is_en_passant(move)` before reading the
+target square (because in en passant the captured pawn is not on the target square).
+
+---
+
+#### `material_advantage(white_caps, black_caps) → int`
+
+Returns `white_total − black_total`. Positive = White is ahead on material.
+Used to show the `+N` advantage number next to the player labels.
+
+---
+
+### `components/styles.py` — CSS Styling
+
+**What it does:**
+Defines one function `inject_styles()` that calls:
+
+```python
+st.markdown(CSS_STRING, unsafe_allow_html=True)
+```
+
+This injects custom CSS into the page on every render. Streamlit's built-in theming
+(set in `config.toml`) handles the base colours; this CSS layer handles the finer details:
+
+| What it styles | Effect |
+|---|---|
+| `.board-wrap svg` | Adds a deep drop shadow under the board |
+| `.status-banner` | The coloured bar showing game state |
+| `status-playing` | Blue — normal turn |
+| `status-check` | Red — king in check |
+| `status-over-win` | Green — checkmate |
+| `status-draw` | Grey — stalemate / draw |
+| `status-ai` | Amber — AI thinking |
+| `.move-history` | Monospace font, scrollable, max 260px tall |
+| `.opening-card` | Dark card with amber border glow on hover |
+| `.opening-moves span` | Amber pill chips for move tokens |
+| Sidebar | Overrides background colour to match the dark theme |
+
+---
+
+### `pages/play.py` — Play vs AI Page
+
+**What it does:**
+The main game page. It owns all game state and orchestrates the full game loop.
+
+**Layout:**
+
+```
+Title + Status Banner
+─────────────────────────────────────────────
+│  Board Column (3/5)    │  Controls (2/5)  │
+│                        │                  │
+│  [Opponent label]      │  Difficulty      │
+│  [Chess board SVG]     │  Play as         │
+│  [Player label]        │  New Game / Undo │
+│  [From] [To] [Move]    │  Move History    │
+│                        │  Captured Pieces │
+─────────────────────────────────────────────
+```
+
+**Game loop:**
+
+1. **AI's turn detected** → `get_ai_move()` is called inside `st.spinner()`
+   → move applied to board → `st.rerun()` refreshes the page
+2. **Player's turn** → "Select piece" dropdown shows all movable pieces
+   → selecting a piece rerenders the board with legal move dots highlighted
+   → "Move to" dropdown shows legal destinations for the chosen piece
+   → clicking "▶ Move" applies the move and triggers the AI
+
+**State functions:**
+
+| Function | What it does |
+|---|---|
+| `_init()` | Populates `st.session_state` defaults on first load |
+| `_new_game()` | Resets board, last move, and move history |
+| `_undo()` | Calls `board.pop()` twice (player's move + AI's response) |
+| `_game_status()` | Returns a `(type, message)` tuple for the status banner |
+| `_render_history()` | Builds the paired move history HTML string |
+
+---
+
+### `pages/openings.py` — Openings Page
+
+**What it does:**
+Shows the six chess openings as cards, and lets users practice each one move-by-move.
+
+**Two modes:**
+
+| Mode | Triggered by | Shows |
+|---|---|---|
+| Grid view | Default | All opening cards with filter tabs |
+| Practice view | Clicking "▶ Practice" | Board + step controls |
+
+**Card grid:**
+- Filtered by level (All / Beginner / Intermediate / Advanced) via a radio button
+- Each card shows the name, ECO code, move chips, and description
+- Expandable section for pros, cons, and main idea
+- "▶ Practice" button launches practice mode for that opening
+
+**Practice mode:**
+```
+User clicks "▶ Practice" on a card
+  → st.session_state.practice       = the opening dict
+  → st.session_state.practice_board = chess.Board()   ← fresh game
+  → st.session_state.practice_step  = 0
+
+"Next →" clicked:
+  raw_move = opening["moves"][step]    # e.g. "e2e4"
+  chess.Move(parse("e2"), parse("e4")) → practice_board.push(move)
+  practice_step += 1
+
+"← Back" clicked:
+  practice_board.pop()
+  practice_step -= 1
+```
+
+The board SVG re-renders after each step showing the new position with the last move highlighted.
+Already-played moves are shown in amber chips; the next move is highlighted in white;
+future moves are greyed out.
+
+---
+
+### `pages/about.py` — About Page
+
+**What it does:**
+A static informational page. No session state, no game logic.
+
+Displays:
+- Feature overview (icon cards grid)
+- AI algorithm explanation (Easy / Medium / Hard descriptions)
+- Tech stack tiles
+- GitHub link
+
+---
+
+## 5. AI Engine Deep-Dive
+
+The AI uses the **Minimax algorithm** — a game tree search that simulates future moves for
+both sides and picks the move that leads to the best outcome.
+
+### How Minimax works (plain English)
+
+Imagine you're playing chess and you think 3 moves ahead:
+
+1. You consider all your legal moves
+2. For each of your moves, you consider all the opponent's responses
+3. For each of those, you consider all your counter-responses
+4. You evaluate the resulting positions with `evaluate_board()`
+5. You assume the opponent will always pick their best move (minimise your score)
+6. You pick the move that leads to the best position, assuming perfect opponent play
+
+### Alpha-Beta pruning
+
+Without pruning, Minimax checks every possible move combination. At depth 3 with ~30 legal
+moves per position, that's 30³ = 27,000 positions. Alpha-Beta skips branches that are
+provably worse than what's already been found:
+
+```
+If we've already found a move scoring 200,
+and we're evaluating a branch where the opponent can force score ≤ 150,
+we stop evaluating that branch immediately.
+```
+
+In practice this cuts the tree roughly in half, making depth 3 fast enough for a web app.
+
+### The search pseudocode
+
+```
+minimax(board, depth, α, β, my_turn):
+
   if depth == 0 or game over:
-    return evaluateBoard(position)
+    return evaluate_board(board)
 
-  if isMaximizing (White):
-    bestScore = -∞
-    for each legal move:
-      make move
-      score = minimax(position, depth-1, alpha, beta, false)
-      undo move
-      bestScore = max(bestScore, score)
-      alpha = max(alpha, score)
-      if beta <= alpha: BREAK  ← prune this branch
-    return bestScore
+  if my_turn:
+    best = -∞
+    for each legal move (captures first):
+      make the move
+      score = minimax(board, depth-1, α, β, False)
+      undo the move
+      best = max(best, score)
+      α = max(α, score)
+      if β ≤ α: stop early  ← pruning
+    return best
 
-  else (Black, minimizing):
-    bestScore = +∞
-    for each legal move:
-      make move
-      score = minimax(position, depth-1, alpha, beta, true)
-      undo move
-      bestScore = min(bestScore, score)
-      beta = min(beta, score)
-      if beta <= alpha: BREAK  ← prune this branch
-    return bestScore
+  else:  ← opponent's turn
+    best = +∞
+    for each legal move (captures first):
+      make the move
+      score = minimax(board, depth-1, α, β, True)
+      undo the move
+      best = min(best, score)
+      β = min(β, score)
+      if β ≤ α: stop early  ← pruning
+    return best
 ```
 
-**Alpha-Beta pruning** eliminates subtrees that cannot possibly affect the final decision. In practice it reduces the branching factor from ~30 to ~10, allowing depth 4 to run in under a second in the browser.
+---
 
-**Move shuffling:** Before the search, moves are shuffled randomly. This ensures the AI plays varied games even when multiple moves have identical scores.
+## 6. Openings Library
+
+### What a chess opening is
+
+An "opening" is the sequence of moves played at the start of a game. Studying openings
+helps you understand the strategic goals of the early game and avoid early mistakes.
+
+### The six openings covered
+
+| Opening | ECO | Level | First moves | Key idea |
+|---|---|---|---|---|
+| **Ruy Lopez** | C60–C99 | Intermediate | 1.e4 e5 2.Nf3 Nc6 3.Bb5 | Pressure e5 defender |
+| **Italian Game** | C50–C59 | Beginner | 1.e4 e5 2.Nf3 Nc6 3.Bc4 | Target f7, fast castle |
+| **Sicilian Defense** | B20–B99 | Advanced | 1.e4 c5 | Asymmetric fight for d4 |
+| **Queen's Gambit** | D06–D69 | Intermediate | 1.d4 d5 2.c4 | Central pawn pressure |
+| **French Defense** | C00–C19 | Intermediate | 1.e4 e6 2.d4 d5 | Solid pawn chain |
+| **Caro-Kann Defense** | B10–B19 | Intermediate | 1.e4 c6 | Solid ...d5 structure |
+
+### How the practice board works
+
+The practice board uses a **separate `chess.Board` instance** stored in session state —
+completely independent from the game board. When you click "Next →", it reads the next
+UCI move string from the opening data (e.g. `"g1f3"`), converts it to a `chess.Move`
+object, and calls `practice_board.push(move)`. The board SVG re-renders showing the new
+position. "← Back" calls `practice_board.pop()` to undo the last step.
 
 ---
 
-## 5. Openings Library
+## 7. How Streamlit State Works
 
-### `openings.js`
+### The rerun model
 
-An array of six opening objects. Each opening has:
+Every time a user interacts with anything (clicks a button, changes a dropdown, types
+in a text box), Streamlit **re-runs the entire Python script from top to bottom**. This is
+different from traditional web apps where event handlers update specific parts of the page.
 
-| Field | Type | Description |
-|---|---|---|
-| `id` | string | URL-safe identifier |
-| `name` | string | Display name |
-| `eco` | string | ECO classification code |
-| `moves` | string[] | UCI format moves (`e2e4`, `e7e5`, …) |
-| `movesAlgebraic` | string[] | Human-readable algebraic notation |
-| `description` | string | Historical context and overview |
-| `mainIdea` | string | Strategic concept of the opening |
-| `level` | beginner / intermediate / advanced | Difficulty rating |
-| `pros` / `cons` | string[] | Strengths and weaknesses |
-| `color` | string | Tailwind gradient classes for the card header |
+### Why `st.session_state` is essential
 
-**The six openings covered:**
-1. **Ruy Lopez** (C60-C99) — Classical pressure on e5 via Bb5
-2. **Italian Game** (C50-C59) — Targets f7 with Bc4, beginner-friendly
-3. **Sicilian Defense** (B20-B99) — Asymmetric fight for d4, highly dynamic
-4. **Queen's Gambit** (D06-D69) — Central pressure with c4, positional
-5. **French Defense** (C00-C19) — Solid pawn chain, queenside counterplay
-6. **Caro-Kann Defense** (B10-B19) — Sound c6+d5 structure, endgame-friendly
+Because the script re-runs completely, all local variables are reset. `st.session_state`
+is a special dictionary that persists between reruns. The chess board, move history,
+difficulty, and player colour all live here:
 
-### Practice Modal (`Openings.jsx`)
+```python
+# Without session_state: board resets to start position on every click
+board = chess.Board()  # ← this runs fresh every rerun
 
-The practice feature uses a separate `chess.js` instance inside the `Openings` page. Moves are applied one at a time via `chess.move({ from, to })` using the UCI coordinates from `opening.moves`. The board renders the current FEN after each step. Moves already played are highlighted in amber, the next move is highlighted in white, and future moves are dimmed.
+# With session_state: board survives across reruns
+if "board" not in st.session_state:
+    st.session_state.board = chess.Board()  # ← only runs once
+board = st.session_state.board  # ← retrieves the live game
+```
 
----
+### All session state keys
 
-## 6. Routing & Pages
+| Key | Type | Page | Description |
+|---|---|---|---|
+| `board` | `chess.Board` | play.py | The current game position |
+| `last_move` | `chess.Move` or `None` | play.py | Highlighted on the SVG board |
+| `difficulty` | `str` | play.py | `'easy'` / `'medium'` / `'hard'` |
+| `player_color` | `chess.WHITE` or `chess.BLACK` | play.py | Which side the human plays |
+| `move_history` | `list[str]` | play.py | Algebraic notation log |
+| `_selected_from_sq` | `int` or `None` | play.py | Square with legal-move dots shown |
+| `practice` | `dict` or `None` | openings.py | Opening being practised, or None |
+| `practice_board` | `chess.Board` | openings.py | Isolated board for the practice UI |
+| `practice_step` | `int` | openings.py | Current step in the opening sequence |
 
-The app uses React Router v6 with `<BrowserRouter>`. Three routes are registered in `App.jsx`:
+### How board highlighting works without JavaScript
 
-| Route | Page | Description |
-|---|---|---|
-| `/` or `/play` | `Play.jsx` | Main game interface |
-| `/openings` | `Openings.jsx` | Opening library and practice |
-| `/about` | `About.jsx` | Tech stack and AI explanation |
-
-### `Play.jsx`
-The game page is the state hub for the playing experience. It holds:
-- `difficulty` — passed down to `ChessBoard` to select the AI search depth
-- `playerColor` — controls board orientation and which side the AI plays
-- `gameKey` — incrementing integer; changing it forces `ChessBoard` to remount and reset
-- `gameData` — aggregated object `{ history, capturedWhite, capturedBlack, status }` received from `ChessBoard` via `onMoveMade` callback
-
-### `Openings.jsx`
-Manages the filter state (`all` / `beginner` / `intermediate` / `advanced`) and the practice modal state. When a user clicks "Practice Opening" on a card, the page renders a full-screen modal overlay with a read-only board and step navigation. The modal's chess instance is separate from the game instance.
-
-### `About.jsx`
-A static informational page explaining the AI algorithm, tech stack, and feature list. Includes CTA links back to Play and Openings.
+When the user changes the "Select piece" dropdown, Streamlit reruns the script.
+`render_board_svg()` is called with the newly selected square as `selected_sq`.
+python-chess computes all legal destinations for that square and the SVG is regenerated
+with those squares marked. The page updates — all in Python, zero JavaScript.
 
 ---
 
-## 7. Styling System
+## 8. Styling & Theme
 
-The app uses **Tailwind CSS** with a custom color palette defined in `tailwind.config.js`:
+### Base theme — `.streamlit/config.toml`
 
-| Token | Hex | Usage |
-|---|---|---|
-| `chess-dark` | `#0f172a` | Page background |
-| `chess-panel` | `#1e293b` | Cards, sidebar panels |
-| `chess-border` | `#334155` | Borders, dividers |
-| `chess-accent` | `#f59e0b` | Amber — highlights, active states, CTA |
-| `chess-light` | `#94a3b8` | Secondary text |
-| `chess-muted` | `#475569` | Placeholder text, labels |
+```toml
+[theme]
+base                  = "dark"
+primaryColor          = "#f59e0b"   # amber — buttons, highlights
+backgroundColor       = "#0f172a"   # deep navy — page background
+secondaryBackgroundColor = "#1e293b" # dark slate — sidebar, cards, inputs
+textColor             = "#e2e8f0"   # near-white — main text
+```
 
-**Component utility classes** (defined in `index.css` under `@layer components`):
-- `.btn-primary` — amber fill button
-- `.btn-secondary` — outlined panel button
-- `.panel` — card with dark background and border
-- `.badge` — small pill label
+### Custom CSS — `components/styles.py`
 
-**Custom board colors:** The chessboard dark/light squares are overridden via `customDarkSquareStyle` and `customLightSquareStyle` props to use a blue palette (`#1e3a5f` / `#4a90d9`) that contrasts well against the dark UI.
+Injected on every page via `st.markdown(CSS, unsafe_allow_html=True)`.
 
----
+Notable overrides:
 
-## 8. Tech Stack
+```css
+/* Board drop shadow */
+.board-wrap svg {
+    box-shadow: 0 20px 48px rgba(0,0,0,0.7);
+    border-radius: 6px;
+}
 
-| Package | Version | Role |
-|---|---|---|
-| `react` | 18.x | UI framework |
-| `react-dom` | 18.x | DOM rendering |
-| `react-router-dom` | 6.x | Client-side routing |
-| `chess.js` | 1.x | Chess rules engine — move validation, FEN, history |
-| `react-chessboard` | 4.x | Board UI — drag & drop, custom square styles |
-| `vite` | 5.x | Build tool and dev server |
-| `tailwindcss` | 3.x | Utility-first CSS |
-| `@vitejs/plugin-react` | 4.x | Vite plugin for JSX fast refresh |
+/* Status banner variants */
+.status-check    { background: #450a0a; color: #fca5a5; border: 1px solid #ef4444; }
+.status-over-win { background: #052e16; color: #86efac; border: 1px solid #22c55e; }
+
+/* Move history scrollable panel */
+.move-history {
+    font-family: 'Courier New', monospace;
+    max-height: 260px;
+    overflow-y: auto;
+}
+```
 
 ---
 
 ## 9. Feature Reference
 
-| Feature | Where | How it works |
-|---|---|---|
-| Legal move highlighting | `ChessBoard.jsx` | `chess.moves({ square })` returns target squares; styled with radial-gradient dots |
-| Last move highlight | `ChessBoard.jsx` | `lastMove` state applies amber background to `from`/`to` squares |
-| Check highlight | `ChessBoard.jsx` | Scans board for king of `chess.turn()`, applies red glow |
-| AI thinking overlay | `ChessBoard.jsx` | `isAIThinking` state renders semi-transparent overlay with pulse dot |
-| Undo (2 half-moves) | `ChessBoard.jsx` + `GameControls.jsx` | `window.__chessUndo` bridge; calls `chess.undo()` twice |
-| Game restart | `Play.jsx` | Increments `gameKey` → `ChessBoard` remounts fresh |
-| Difficulty change | `Play.jsx` | Updates `difficulty` state + triggers restart |
-| Board flip | `Play.jsx` | `playerColor` changes `boardOrientation` prop on `<Chessboard>` |
-| Captured pieces | `CapturedPieces.jsx` | Derived from `chess.history({ verbose: true })` on each move |
-| Material advantage | `CapturedPieces.jsx` | Sums piece values; shows `+N` for winning side |
-| Move auto-scroll | `MoveHistory.jsx` | `useEffect` on `moves` scrolls `bottomRef` into view |
-| Opening filter | `Openings.jsx` | Filters `OPENINGS` array by `.level` field |
-| Practice steps | `Openings.jsx` | Applies UCI moves one at a time to a separate `Chess` instance |
-| Stalemate / draw | `ChessBoard.jsx` | `chess.isDraw()`, `chess.isStalemate()`, `chess.isInsufficientMaterial()` |
+| Feature | How it works |
+|---|---|
+| **Legal move dots** | `chess.SquareSet` of destinations → `chess.svg.board(squares=...)` |
+| **Last move highlight** | `lastmove=` param in `chess.svg.board()` |
+| **Check highlight** | `check=board.king(board.turn)` → king square turns red in SVG |
+| **AI thinking spinner** | `with st.spinner("thinking…"):` wraps `get_ai_move()` call |
+| **Undo move** | `board.pop()` called twice — once for AI move, once for player move |
+| **New game** | `st.session_state.board = chess.Board()` resets the position |
+| **Difficulty change** | Updates `st.session_state.difficulty`, restarts the game |
+| **Play as Black** | `orientation=chess.BLACK` in `chess.svg.board()` flips the board |
+| **Captured pieces** | Replays `board.move_stack` on a temp board to find captures |
+| **Material advantage** | Sum of captured piece values, shown as `+N` next to player label |
+| **Move history** | `board.san(move)` appended to `st.session_state.move_history` |
+| **Auto-promote to Queen** | Detects pawn reaching rank 8/1, sets `promotion=chess.QUEEN` |
+| **En passant** | Handled automatically by `board.legal_moves` — no extra code |
+| **Stalemate / draw** | `board.is_stalemate()`, `board.is_insufficient_material()`, etc. |
+| **Opening level filter** | Radio button filters `OPENINGS` list by `o["level"]` field |
+| **Practice step forward** | Parses UCI string → `chess.Move` → `practice_board.push()` |
+| **Practice step back** | `practice_board.pop()` decrements the position |
 
 ---
 
 ## 10. Extending the Project
 
-**Add a new opening:**
-Append an entry to `src/engine/openings.js` following the existing schema. The card grid and practice modal will automatically pick it up — no other changes needed.
+### Add a new opening
+Append a dict to `engine/openings.py` following the existing schema.
+The card grid, filter tabs, and practice board will pick it up automatically.
 
-**Increase AI strength:**
-In `src/engine/ai.js`, change `getBestMove(chess, 4)` to a higher depth for Hard mode. Note: depth 5+ may cause noticeable lag in the browser. Consider offloading to a Web Worker at that point.
+### Increase AI strength
+Change the search depth in `engine/ai.py`:
 
-**Move AI to a Web Worker:**
-Move `getAIMove` into a `src/engine/worker.js` file and communicate via `postMessage` / `onmessage`. This frees the main thread during deep searches and eliminates any UI freezing.
+```python
+# Hard mode — currently depth 3
+return _best_move(board, 3)
 
-**Add an opening book:**
-Import a polyglot opening book JSON and look up the first N moves before falling back to Minimax. This dramatically improves AI play in the opening phase.
+# Change to 4 for stronger play (slower — ~5–10 s in pure Python)
+return _best_move(board, 4)
+```
 
-**Add a game clock:**
-Add a `useInterval` hook in `Play.jsx` that counts down each player's time. Trigger game over when a clock hits zero.
+For depth 4+, offload the search to a background thread to keep the UI responsive:
 
-**Persist game across page reloads:**
-Use `localStorage` to save the FEN after each move. On page load, offer to resume the last game.
+```python
+from concurrent.futures import ThreadPoolExecutor
+with ThreadPoolExecutor() as ex:
+    ai_move = ex.submit(get_ai_move, board.fen(), difficulty).result(timeout=15)
+```
 
-**Add sound effects:**
-Use the Web Audio API or a small library like `howler.js` to play move, capture, and check sounds.
+### Deploy to Streamlit Community Cloud (free)
+1. Push this repo to GitHub (public)
+2. Go to [share.streamlit.io](https://share.streamlit.io)
+3. Click **New app** → select your repo → set main file to `app.py`
+4. Click **Deploy** — Streamlit reads `requirements.txt` automatically
 
 ---
 
